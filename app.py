@@ -6,11 +6,12 @@ import os
 import urllib.request
 from pathlib import Path
 
+import matplotlib
+import numpy as np
 import streamlit as st
 import tensorflow as tf
 from PIL import Image
-
-from src.model import make_gradcam_heatmap, overlay_gradcam, preprocess_pil_image
+from tensorflow.keras.applications.densenet import preprocess_input
 
 st.set_page_config(
     page_title="Pneumonia Detection | DenseNet121",
@@ -18,12 +19,86 @@ st.set_page_config(
     layout="wide",
 )
 
+IMG_SIZE = (224, 224)
 MODEL_CANDIDATES = [
     Path("models/densenet121_pneumonia.keras"),
     Path("models/densenet121_pneumonia.h5"),
 ]
 SAMPLE_DIR = Path("sample_images")
 ASSETS_DIR = Path("assets")
+
+
+def preprocess_pil_image(pil_img: Image.Image) -> np.ndarray:
+    rgb = pil_img.convert("RGB").resize(IMG_SIZE, Image.Resampling.BILINEAR)
+    arr = np.asarray(rgb, dtype=np.float32)
+    arr = np.expand_dims(arr, axis=0)
+    return preprocess_input(arr)
+
+
+def _find_last_conv_layer(model: tf.keras.Model) -> str | None:
+    for preferred in ("relu", "conv5_block16_concat"):
+        try:
+            layer = model.get_layer(preferred)
+            if len(layer.output.shape) == 4:
+                return preferred
+        except ValueError:
+            pass
+    for layer in reversed(model.layers):
+        try:
+            if len(layer.output.shape) == 4:
+                return layer.name
+        except AttributeError:
+            continue
+    return None
+
+
+def make_gradcam_heatmap(
+    img_array: np.ndarray,
+    model: tf.keras.Model,
+    last_conv_layer_name: str | None = None,
+) -> np.ndarray | None:
+    target_layer = last_conv_layer_name or _find_last_conv_layer(model)
+    if target_layer is None:
+        return None
+
+    grad_model = tf.keras.Model(
+        inputs=model.inputs,
+        outputs=[model.get_layer(target_layer).output, model.output],
+    )
+
+    with tf.GradientTape() as tape:
+        conv_outputs, predictions = grad_model(img_array, training=False)
+        if isinstance(predictions, (list, tuple)):
+            predictions = predictions[0]
+        class_channel = predictions[:, 0]
+
+    grads = tape.gradient(class_channel, conv_outputs)
+    if grads is None:
+        return None
+
+    pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
+    conv_outputs = conv_outputs[0]
+    heatmap = tf.reduce_sum(conv_outputs * pooled_grads, axis=-1)
+    heatmap = tf.maximum(heatmap, 0)
+    max_val = tf.reduce_max(heatmap)
+    if float(max_val) == 0.0:
+        return np.zeros(heatmap.shape, dtype=np.float32)
+    heatmap /= max_val
+    return heatmap.numpy()
+
+
+def overlay_gradcam(
+    pil_img: Image.Image,
+    heatmap: np.ndarray,
+    alpha: float = 0.4,
+) -> Image.Image:
+    base = pil_img.convert("RGB").resize(IMG_SIZE, Image.Resampling.BILINEAR)
+    cmap = matplotlib.colormaps["jet"]
+    colored = cmap(heatmap)[:, :, :3]
+    heatmap_img = Image.fromarray(np.uint8(colored * 255)).resize(
+        IMG_SIZE, Image.Resampling.BILINEAR
+    )
+    return Image.blend(base, heatmap_img, alpha=alpha)
 
 
 def _get_model_url() -> str | None:
@@ -53,7 +128,6 @@ def load_trained_model() -> tuple[tf.keras.Model | None, str]:
     return None, ""
 
 
-# Header
 st.title("🫁 Chest X-Ray Pneumonia Detection (DenseNet121)")
 st.markdown(
     "Transfer-learning binary classifier (**NORMAL** vs. **PNEUMONIA**) built with "
@@ -67,7 +141,6 @@ st.warning(
     icon="⚠️",
 )
 
-# Sidebar controls
 with st.sidebar:
     st.header("Inference Controls")
     threshold = st.slider(
@@ -103,14 +176,12 @@ model, model_source = load_trained_model()
 
 if model is None:
     st.error(
-        "Trained model weights were not found. To enable live predictions, either:\n"
-        "1. Add `models/densenet121_pneumonia.keras` (or `.h5`) to this repository, **or**\n"
-        "2. Set `MODEL_URL` in Streamlit Secrets pointing to your GitHub Release / Hugging Face model file."
+        "Trained model weights were not found. Add `MODEL_URL` in Streamlit Secrets "
+        "pointing to your GitHub Release `.keras` file."
     )
 else:
     st.success(f"Model loaded from `{model_source}`", icon="✅")
 
-# Image selection: upload or built-in samples
 sample_files = sorted(
     [p for p in SAMPLE_DIR.glob("*") if p.suffix.lower() in {".png", ".jpg", ".jpeg"}]
 )
@@ -134,15 +205,12 @@ with sample_col:
             selected_image = Image.open(SAMPLE_DIR / choice)
             image_caption = f"Sample: {choice}"
     else:
-        st.info(
-            "Tip: Add 2-3 test X-rays to `sample_images/` so visitors can test with 1 click."
-        )
+        st.info("Upload any chest X-ray PNG/JPG on the left to test live inference.")
 
 if uploaded is not None:
     selected_image = Image.open(uploaded)
     image_caption = f"Uploaded: {uploaded.name}"
 
-# Inference and visualization
 if selected_image is not None and model is not None:
     img_array = preprocess_pil_image(selected_image)
     prob_pneumonia = float(model.predict(img_array, verbose=0).ravel()[0])
@@ -161,9 +229,7 @@ if selected_image is not None and model is not None:
             st.success(f"**{pred_label}** (Normal probability: **{prob_normal:.2%}**)")
 
         st.progress(min(max(prob_pneumonia, 0.0), 1.0), text=f"PNEUMONIA score: {prob_pneumonia:.2%}")
-        st.caption(
-            f"Decision rule: score > {threshold:.2f} → PNEUMONIA; otherwise NORMAL."
-        )
+        st.caption(f"Decision rule: score > {threshold:.2f} → PNEUMONIA; otherwise NORMAL.")
 
     with res_col2:
         st.subheader("Visual Inspection")
@@ -176,11 +242,9 @@ if selected_image is not None and model is not None:
                 v2.image(overlay, caption="Grad-CAM Attention Overlay", use_container_width=True)
             else:
                 st.image(selected_image, caption=image_caption, use_container_width=True)
-                st.caption("Grad-CAM layer could not be resolved for this saved model format.")
         else:
             st.image(selected_image, caption=image_caption, use_container_width=True)
 
-# Expandable model evaluation section
 with st.expander("View Training Curves, Confusion Matrix & Architecture"):
     wf = ASSETS_DIR / "workflow.png"
     tc = ASSETS_DIR / "training_curves.png"
