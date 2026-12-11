@@ -1,10 +1,10 @@
 # Chest X-Ray Pneumonia Detection using DenseNet121
 
-[![Live Demo][Live Demo](https://pneumonia-detection-densenet121-prithika2012.streamlit.app/)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Prithika2012/pneumonia-detection-densenet121/blob/main/notebooks/train_and_export_densenet121.ipynb)
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge)](LICENSE)
+<a href="https://pneumonia-detection-densenet121-prithika2012.streamlit.app/"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Demo"></a>
+<a href="https://colab.research.google.com/github/Prithika2012/pneumonia-detection-densenet121/blob/main/notebooks/train_and_export_densenet121.ipynb"><img src="https://img.shields.io/badge/Open%20in-Colab-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white" alt="Open In Colab"></a>
+<a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"></a>
+<a href="https://www.tensorflow.org/"><img src="https://img.shields.io/badge/TensorFlow-Keras-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white" alt="TensorFlow"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" alt="License: MIT"></a>
 
 A deep-learning pipeline and interactive web application for binary classification of pediatric chest X-ray images into **NORMAL** and **PNEUMONIA** using an ImageNet-pretrained **DenseNet121** backbone, balanced class weighting, and **Grad-CAM** visual explainability.
 
