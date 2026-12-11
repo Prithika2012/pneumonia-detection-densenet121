@@ -1,15 +1,12 @@
-[readme.md](https://github.com/user-attachments/files/36194795/readme.md)
 # Chest X-Ray Pneumonia Detection using DenseNet121
 
-[Live Demo](https://www.google.com/search?q=https://pneumonia-detection-densenet121-prithika2012.streamlit.app/)
-[Open In Colab](https://www.google.com/search?q=https://colab.research.google.com/github/Prithika2012/pneumonia-detection-densenet121/blob/main/notebooks/train_and_export_densenet121.ipynb)
-[](https://www.python.org/)
-[](https://www.tensorflow.org/)
-[License: MIT](https://www.google.com/search?q=LICENSE)
+[Live Demo](https://pneumonia-detection-densenet121-prithika2012.streamlit.app/)
+[Open In Colab](https://colab.research.google.com/github/Prithika2012/pneumonia-detection-densenet121/blob/main/notebooks/train_and_export_densenet121.ipynb)
+[License: MIT](LICENSE)
 
 A deep-learning pipeline and interactive web application for binary classification of pediatric chest X-ray images into **NORMAL** and **PNEUMONIA** using an ImageNet-pretrained **DenseNet121** backbone, balanced class weighting, and **Grad-CAM** visual explainability.
 
-> **Try it in your browser (no setup required):** Open the [Live Streamlit Demo](https://www.google.com/search?q=https://pneumonia-detection-densenet121-prithika2012.streamlit.app/) to upload a chest X-ray, adjust the classification threshold, and inspect the Grad-CAM heatmap.
+> **Try it in your browser (no setup required):** Open the [Live Streamlit Demo](https://pneumonia-detection-densenet121-prithika2012.streamlit.app/) to upload a chest X-ray, adjust the classification threshold, and inspect the Grad-CAM heatmap.
 
 
 
@@ -82,7 +79,8 @@ python src/predict.py --image sample_images/sample_pneumonia.jpeg --gradcam_out 
 
 ### Train from Scratch
 
-Download the [Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) dataset from Kaggle (Paul Mooney, derived from Kermany et al., 2018, CC BY 4.0) and run:
+Download the [Chest X-Ray Images (Pneumonia)
+[Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) and run:
 
 ```bash
 pip install -r requirements-train.txt
@@ -96,4 +94,4 @@ This repository is an academic research prototype developed for computer-aided m
 ## Author
 
 **Prithika M** — B.E. Biomedical Engineering, Easwari Engineering College, Chennai  
-GitHub: [@Prithika2012](https://www.google.com/search?q=https://github.com/Prithika2012)
+GitHub: [@Prithika2012](https://github.com/Prithika2012)
